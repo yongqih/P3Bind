@@ -2,7 +2,7 @@
 
 P3Bind is an interaction-aware sequence framework for quantitative PDZ–PBM affinity prediction, motif preference analysis, specificity-aware PBM design, and natural PBM variant-effect analysis.
 
-This release is a standard Python project intended to run locally in PyCharm or from a terminal. The historical Colab notebooks are retained only as provenance snapshots; Google Drive mounting and notebook state are not required. ESM experiments were internal ablations and are intentionally outside this main-text release.
+This release is a standard Python project intended to run locally in PyCharm or from a terminal. The historical Colab notebooks are retained as provenance snapshots; Google Drive mounting and notebook state are not required. The CSBJ revision adds frozen ESM2-35M and ProtT5 encoder baselines alongside the manuscript CNN and interaction-map models, including within-PDZ ranking and prediction-time comparisons.
 
 ## Install and open in PyCharm
 
@@ -14,7 +14,7 @@ cd P3Bind
 py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
+python -m pip install -e ".[dev,plm]"
 python scripts/00_check_setup.py
 ```
 
@@ -26,9 +26,12 @@ In PyCharm, open the repository root, select `.venv\Scripts\python.exe`, and kee
 - `data/splits/{random,pbm_heldout,pdz_heldout}_split.csv`: fixed five-fold assignments.
 - `data/processed/background_pdz.csv`: 260-sequence PDZ specificity panel.
 - `checkpoints/design_models/best_model_fold_*_design_m.pth`: five-model design ensemble.
+- `benchmarks/csbj_20261006/`: fold-level results, paired comparisons and inference measurements used in the manuscript.
 - `src/p3bind/`: importable inference, benchmark, training, design, motif, variant, and validation APIs.
 
 Generated outputs under `results/` are ignored by Git.
+
+The pretrained design checkpoints use Git LFS. Install [Git LFS](https://git-lfs.com/) and run `git lfs pull` after cloning if checkpoint files contain text pointers rather than model weights.
 
 ## Inference
 
@@ -49,10 +52,12 @@ Traditional baselines:
 python scripts/analysis/run_baseline_benchmarks.py
 ```
 
-CNN-concat, learned interaction-map, and interaction-map+MJ benchmarks (GPU recommended):
+Matched CNN-concat, learned interaction-map, interaction-map+MJ, ESM2-35M and ProtT5 benchmarks (GPU recommended):
 
 ```powershell
-python scripts/train/run_neural_benchmarks.py --device cuda
+python scripts/prepare_plm_features.py --device cuda
+python scripts/train/run_neural_benchmarks.py --device cuda --output-dir results/training/csbj_benchmark
+python scripts/analysis/summarize_neural_benchmarks.py --run results/training/csbj_benchmark --output-dir results/analysis/csbj_benchmark
 ```
 
 Design ensemble training (writes new checkpoints under `results/training/`):
@@ -69,7 +74,16 @@ python scripts/analysis/run_design_demo.py --target-pdz-seq <PDZ_SEQUENCE>
 python scripts/analysis/run_variant_effect_analysis.py --variants-csv <CLEANED_VARIANTS.csv>
 ```
 
-The full motif landscape and all 45 neural benchmark folds are compute intensive. Use `--limit-pdz`, `--folds`, `--models`, or fewer epochs for smoke tests.
+The complete neural benchmark has 75 runs: five models, three split settings and five folds. All share batch 512, MSE, AdamW, 200-epoch maximum, patience 20 and float32. Output directories must be new. Feature extraction uses a separate batch of eight sequences; it does not change training batches. See [docs/CSBJ_BENCHMARK.md](docs/CSBJ_BENCHMARK.md) for the exact protocol and model-size distinctions. Reduced-fold or reduced-epoch runs should use separately named output directories.
+
+Prediction time, after completing the benchmark:
+
+```powershell
+python scripts/analysis/benchmark_inference.py --run results/training/csbj_benchmark --output results/analysis/inference_repeat/timing.json
+python scripts/analysis/append_inference_report.py --run results/training/csbj_benchmark --report results/analysis/csbj_benchmark --timing results/analysis/inference_repeat/timing.json
+```
+
+See [docs/CSBJ_INFERENCE_BENCHMARK.md](docs/CSBJ_INFERENCE_BENCHMARK.md) for uncached versus reusable-input workloads. CNN+MJ is used for peptide prioritization because it combines strong held-out-peptide ranking with lightweight new-peptide inference; ProtT5 achieves lower mean regression error across the three split settings.
 
 ## Manuscript figures
 

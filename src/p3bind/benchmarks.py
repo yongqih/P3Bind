@@ -17,6 +17,8 @@ from torch.utils.data import DataLoader, Dataset
 
 from .model import AA_ORDER, AA_TO_INT, MAX_PDZ_LEN, PAD_IDX
 from .validation import load_pair_dataset
+from .ranking import within_pdz_ranking
+from .plm import BENCHMARK_PDZ_LENGTH
 
 
 BENCHMARK_MJ_MATRIX = torch.tensor(
@@ -114,7 +116,6 @@ def run_baseline_benchmarks(
                     setting=setting, fold=int(fold), model=name,
                     n_train=len(fit), n_test=len(test),
                 )
-                metrics_rows.append(result)
                 block = test[["pair_id", "pdz_sequence", "pbm6", target_column]].copy()
                 censor_column = "is_censored_label" if "is_censored_label" in test else "is_censored"
                 block["is_censored"] = test[censor_column].to_numpy()
@@ -122,15 +123,19 @@ def run_baseline_benchmarks(
                 block.insert(0, "fold", int(fold))
                 block.insert(0, "setting", setting)
                 block["y_pred"] = prediction
-                prediction_rows.append(block.rename(columns={target_column: "y_true"}))
+                block = block.rename(columns={target_column: 'y_true'})
+                ranking, _ = within_pdz_ranking(block.rename(columns={'is_censored': 'is_censored_label'}))
+                result.update(ranking)
+                metrics_rows.append(result)
+                prediction_rows.append(block)
     return pd.DataFrame(metrics_rows), pd.concat(prediction_rows, ignore_index=True)
 
 
 class BenchmarkDataset(Dataset):
-    def __init__(self, frame: pd.DataFrame):
+    def __init__(self, frame: pd.DataFrame, max_length=BENCHMARK_PDZ_LENGTH):
         self.pdz = torch.tensor(
-            [[AA_TO_INT.get(aa, PAD_IDX) for aa in seq[:MAX_PDZ_LEN]] +
-             [PAD_IDX] * max(0, MAX_PDZ_LEN - len(seq)) for seq in frame.pdz_sequence],
+            [[AA_TO_INT.get(aa, PAD_IDX) for aa in seq[:max_length]] +
+             [PAD_IDX] * max(0, max_length - len(seq)) for seq in frame.pdz_sequence],
             dtype=torch.long,
         )
         self.pbm = torch.tensor(
@@ -243,14 +248,14 @@ def train_neural_benchmark(
     fold: int,
     model_name: str,
     epochs: int = 200,
-    batch_size: int = 128,
+    batch_size: int = 512,
     learning_rate: float = 1e-3,
     weight_decay: float = 1e-4,
     patience: int = 20,
     seed: int = 42,
     device=None,
 ) -> tuple[dict, pd.DataFrame]:
-    """Train/evaluate one Colab-equivalent neural benchmark fold."""
+    """Legacy single-fold entry point; new matched suites use benchmark_run.py."""
     if model_name not in NEURAL_MODELS:
         raise ValueError(f"model_name must be one of {sorted(NEURAL_MODELS)}")
     device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
@@ -281,8 +286,7 @@ def train_neural_benchmark(
             optimizer.zero_grad(set_to_none=True)
             loss = nn.functional.mse_loss(model(pdz.to(device), pbm.to(device)), target.to(device))
             loss.backward()
-            if model_name != "cnn_concat":
-                torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
             optimizer.step()
         y_val, pred_val, _ = _predict_neural(model, loaders["val"], device)
         val_rmse = regression_metrics(y_val, pred_val)["rmse"]
@@ -304,7 +308,9 @@ def train_neural_benchmark(
     )
     censor_column = "is_censored_label" if "is_censored_label" in subsets["test"] else "is_censored"
     predictions = predictions.merge(
-        subsets["test"][["pair_id", censor_column]].rename(columns={censor_column: "is_censored"}),
+        subsets["test"][["pair_id", "pdz_sequence", "pbm6", censor_column]].rename(columns={censor_column: "is_censored"}),
         on="pair_id", how="left", validate="one_to_one",
     )
+    ranking, _ = within_pdz_ranking(predictions.rename(columns={'is_censored': 'is_censored_label'}))
+    metrics.update(ranking)
     return metrics, predictions

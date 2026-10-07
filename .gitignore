@@ -72,6 +72,7 @@ results/tables/*
 results/figures/*
 results/predictions/*
 results/training/*
+results/analysis/*
 !results/tables/.gitkeep
 !results/figures/.gitkeep
 !results/predictions/.gitkeep

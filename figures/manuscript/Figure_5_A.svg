@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="337.322835pt" height="102.047244pt" viewBox="0 0 337.322835 102.047244" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-10-06T20:01:11.864064</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 102.047244 
+L 337.322835 102.047244 
+L 337.322835 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 102.047244 45.354331 
+L 115.326045 45.354331 
+" clip-path="url(#p8c7cf4e47a)" style="fill: none; stroke: #63747d; stroke-width: 0.8; stroke-linecap: round"/>
+    <path d="M 113.726045 44.554331 
+L 115.326045 45.354331 
+L 113.726045 46.154331 
+z
+" clip-path="url(#p8c7cf4e47a)" style="fill: #63747d; stroke: #63747d; stroke-width: 0.8; stroke-linecap: round"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 192.755906 45.354331 
+L 206.034707 45.354331 
+" clip-path="url(#p8c7cf4e47a)" style="fill: none; stroke: #63747d; stroke-width: 0.8; stroke-linecap: round"/>
+    <path d="M 204.434707 44.554331 
+L 206.034707 45.354331 
+L 204.434707 46.154331 
+z
+" clip-path="url(#p8c7cf4e47a)" style="fill: #63747d; stroke: #63747d; stroke-width: 0.8; stroke-linecap: round"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 252.283465 66.614173 
+L 252.283465 77.952756 
+L 114.280254 77.952756 
+" clip-path="url(#p8c7cf4e47a)" style="fill: none; stroke: #63747d; stroke-width: 0.8; stroke-linecap: round"/>
+    <path d="M 115.880254 78.752756 
+L 114.280254 77.952756 
+L 115.880254 77.152756 
+z
+" clip-path="url(#p8c7cf4e47a)" style="fill: #63747d; stroke: #63747d; stroke-width: 0.8; stroke-linecap: round"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 121.03937 66.614173 
+L 190.771654 66.614173 
+Q 192.755906 66.614173 192.755906 64.629921 
+L 192.755906 26.07874 
+Q 192.755906 24.094488 190.771654 24.094488 
+L 121.03937 24.094488 
+Q 119.055118 24.094488 119.055118 26.07874 
+L 119.055118 64.629921 
+Q 119.055118 66.614173 121.03937 66.614173 
+z
+" clip-path="url(#p8c7cf4e47a)" style="fill: #f7ecdf; stroke: #ba7a4a; stroke-width: 0.65; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 211.748031 66.614173 
+L 292.818898 66.614173 
+Q 294.80315 66.614173 294.80315 64.629921 
+L 294.80315 26.07874 
+Q 294.80315 24.094488 292.818898 24.094488 
+L 211.748031 24.094488 
+Q 209.76378 24.094488 209.76378 26.07874 
+L 209.76378 64.629921 
+Q 209.76378 66.614173 211.748031 66.614173 
+z
+" clip-path="url(#p8c7cf4e47a)" style="fill: #e4f1ed; stroke: #357c79; stroke-width: 0.65; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-size: 12px; font-family: 'Arial', sans-serif; text-anchor: start; fill: #273b45" x="27.779528" y="15.63327" transform="rotate(-0 27.779528 15.63327)">A</text>
+   </g>
+   <g id="text_2">
+    <text style="font-weight: 700; font-size: 8.1px; font-family: 'Arial', sans-serif; text-anchor: start; fill: #273b45" x="46.204724" y="13.434458" transform="rotate(-0 46.204724 13.434458)">Variant-analysis workflow</text>
+   </g>
+   <g id="text_3">
+    <text style="font-weight: 700; font-size: 7px; font-family: 'Arial', sans-serif; text-anchor: start; fill: #273b45" x="24.094488" y="35.794732" transform="rotate(-0 24.094488 35.794732)">gnomAD v4</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 6.1px; font-family: 'Arial', sans-serif; fill: #273b45" transform="translate(24.094488 48.828548)">Terminal-six-residue</text>
+    <text style="font-size: 6.1px; font-family: 'Arial', sans-serif; fill: #273b45" transform="translate(24.094488 55.81269)">missense substitutions</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 6.5px; font-family: 'Arial', sans-serif; fill: #273b45" transform="translate(127.796566 43.95956)">Matched WT / MUT</text>
+    <text style="font-size: 6.5px; font-family: 'Arial', sans-serif; fill: #273b45" transform="translate(130.433637 50.76539)">PBM6 sequences</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 6.3px; font-family: 'Arial', sans-serif; fill: #273b45" transform="translate(223.137597 44.002476)">CNN + MJ ensemble</text>
+    <text style="font-size: 6.3px; font-family: 'Arial', sans-serif; fill: #273b45" transform="translate(224.273566 51.186568)">5 models · 260 PDZ</text>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 700; font-size: 6.6px; font-family: 'Arial', sans-serif; text-anchor: start; fill: #357c79" x="24.094488" y="81.931316" transform="rotate(-0 24.094488 81.931316)">ΔpKd = MUT − WT</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 6.3px; font-family: 'Arial', sans-serif; text-anchor: middle; fill: #357c79" x="252.283465" y="94.949101" transform="rotate(-0 252.283465 94.949101)">Variant × PDZ effects</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p8c7cf4e47a">
+   <rect x="0" y="0" width="337.322835" height="102.047244"/>
+  </clipPath>
+ </defs>
+</svg>

@@ -4,8 +4,8 @@ authors:
   - family-names: Huang
     given-names: Yongqi
     email: yongqi@seas.upenn.edu
-version: 0.1.0
-date-released: 2026-06-23
+version: 0.3.0
+date-released: 2026-10-06
 message: "If you use this software or model outputs, please cite this repository and acknowledge Yongqi Huang."
 repository-code: "https://github.com/yongqih/P3Bind"
 license: MIT

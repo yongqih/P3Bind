@@ -2,7 +2,7 @@
 
 ## Scope
 
-This repository implements the analyses explicitly used in the manuscript body. ESM is excluded because it was an internal ablation. Files under `notebooks/` and `scripts/notebook_exports/` preserve historical Colab provenance and may contain `/content/drive` paths; use the curated local modules and scripts instead.
+This repository implements the manuscript analyses and the CSBJ benchmark extension with frozen ESM2-35M and ProtT5. Files under `notebooks/` and `scripts/notebook_exports/` preserve historical Colab provenance and may contain `/content/drive` paths; use the curated local modules and scripts instead. Exploratory architecture trials are outside this release.
 
 ## Release validation
 
@@ -17,20 +17,26 @@ The measurement table is aggregated by PDZ sequence and assayed 10-aa peptide. D
 
 ## Benchmark protocol
 
-All models use the committed fold assignments:
+All models use the original Colab fold assignments documented in `data/splits/README.md`:
 
 - random split
 - PBM6-held-out split
 - PDZ-sequence-held-out split
 
-Traditional baselines fit on train+validation and evaluate on test. Neural models select the checkpoint with the lowest validation RMSE and evaluate the untouched test set. Metrics are RMSE, MAE, R², Pearson correlation, and Spearman correlation.
+Traditional baselines fit on train+validation and evaluate on test, as in the original notebook. All five neural models use the same train/validation/test rows and select checkpoints by validation all-label RMSE. Original inner validation randomly holds out 10% of development records; it is not group-disjoint from training. Outer held-out PDZ/PBM groups remain absent from train and validation. Benchmark PDZ inputs use 94 residues, while the separate published design ensemble retains its checkpoint-compatible 100-residue input.
+
+Metrics include all-label and uncensored RMSE, MAE, R², Pearson and Spearman, plus uncensored within-PDZ macro Spearman, Kendall and pairwise concordance. These ranking metrics are evaluation-only. No TSA outcomes enter training or selection.
 
 ```powershell
 python scripts/analysis/run_baseline_benchmarks.py
-python scripts/train/run_neural_benchmarks.py --device cuda
+python scripts/prepare_plm_features.py --device cuda
+python scripts/train/run_neural_benchmarks.py --device cuda --output-dir results/training/csbj_benchmark
+python scripts/analysis/summarize_neural_benchmarks.py --run results/training/csbj_benchmark --output-dir results/analysis/csbj_benchmark
 ```
 
 ## Design ensemble
+
+The full matched neural settings and pretrained-model provenance are in [CSBJ_BENCHMARK.md](CSBJ_BENCHMARK.md). The new suite is a controlled rerun, not bitwise reproduction of historical notebook training: all models now share explicit gradient clipping, float32 without TF32, and independently seeded minibatch generators.
 
 The committed five-model ensemble is checkpoint-compatible with the Colab design architecture. Its directional loss uses threshold 4.5, base positive weight 3.0, bad-direction multiplier 3.0, relaxed-direction multiplier 0.3, and a one-sided censored loss above the 3.1 label.
 
