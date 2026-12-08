@@ -1,57 +1,55 @@
-# Reproducibility guide
+# Reproducing P3Bind v1.0.0
 
-## Scope
+Run commands from the root of the tagged source tree after installation. Generated files go under `results/` by default.
 
-This repository implements the manuscript analyses and the CSBJ benchmark extension with frozen ESM2-35M and ProtT5. Files under `notebooks/` and `scripts/notebook_exports/` preserve historical Colab provenance and may contain `/content/drive` paths; use the curated local modules and scripts instead. Exploratory architecture trials are outside this release.
+## Measurements and models
 
-## Release validation
+[The pair table](../data/pairs.csv) contains 45,595 aggregated records from the PDZ affinity measurements of [Gogl et al.](https://doi.org/10.1038/s41467-022-33018-0). Join the [five-fold assignments](../data/splits) by `pair_id`. Use `pKd_label` and `is_censored_label` for analysis. The 13,487 uncensored records support within-domain ranking. The all-label regression benchmark retains the 3.1 floor for censored records.
 
-```powershell
-python scripts/00_check_setup.py
-python -m pytest -q
+Each fold has train, validation and test assignments. The held-out entity is the terminal six-residue sequence for PBM-held-out tests and the PDZ sequence for PDZ-held-out tests. Validation follows the supplied record-level assignments. The five folds give five paired estimates for each model and split. Summaries use the sample standard deviation across folds.
+
+The package stores the [raw and normalized contact tables](../src/p3bind/data) for the [Miyazawa–Jernigan potential](https://doi.org/10.1006/jmbi.1996.0114). The model uses the same amino acid order for both axes and reserves a separate zero row and column for padding. Full-domain inputs in the dataset span 56–110 residues.
+
+## Benchmark and training
+
+```sh
+python scripts/reproduce_benchmark.py
+python scripts/train.py --setting pbm_heldout --fold 0 --model interaction_map_mj --output results/mj_fold0
+python scripts/train.py --setting full --seed 42 --output results/full42
 ```
 
-The setup report checks Python/PyTorch/CUDA, the five checkpoints, 45,595 dataset rows, 260 PDZ sequences, 424 PBM6 sequences, censor counts, five folds per setting, and held-out group isolation.
+The first command recomputes the fold metrics and pooled screening yields from 683,925 out-of-fold predictions. It checks test assignments, sequences, labels and the reported metrics. For example, the pooled PBM-held-out top-decile screen with CNN+MJ recovered 594 of 930 strong binders (63.9%). The screening rule is implemented in [screen](../scripts/reproduce_benchmark.py).
 
-The measurement table is aggregated by PDZ sequence and assayed 10-aa peptide. Different 10-aa peptides can share the same terminal PBM6; those are not duplicate observations.
+The other two commands illustrate separate training runs. Give each run a new output directory. To train the full benchmark, combine folds 0–4 with each of the three settings (`random`, `pbm_heldout`, `pdz_heldout`) and five models (`cnn_concat`, `interaction_map`, `interaction_map_mj`, `esm2_35m`, `prott5`). Each fold uses seed 42 + fold, MSE, AdamW (learning rate 0.001, weight decay 0.0001), gradient clipping at 5, batch size 512, dropout 0.25 and float32 with TF32 disabled. Training stops after 20 epochs without improvement in validation RMSE or at epoch 200.
 
-## Benchmark protocol
+For deployment, repeat the full-data command with seeds 42–46. Each member uses 49 epochs, the median best epoch for CNN+MJ in the PBM-held-out folds. Load the five resulting seed files together from one directory with `load_models(checkpoint_dir=...)`. Hardware and software versions can affect retraining results.
 
-All models use the original Colab fold assignments documented in `data/splits/README.md`:
+### Optional encoder baselines and timing
 
-- random split
-- PBM6-held-out split
-- PDZ-sequence-held-out split
-
-Traditional baselines fit on train+validation and evaluate on test, as in the original notebook. All five neural models use the same train/validation/test rows and select checkpoints by validation all-label RMSE. Original inner validation randomly holds out 10% of development records; it is not group-disjoint from training. Outer held-out PDZ/PBM groups remain absent from train and validation. Benchmark PDZ inputs use 94 residues, while the separate published design ensemble retains its checkpoint-compatible 100-residue input.
-
-Metrics include all-label and uncensored RMSE, MAE, R², Pearson and Spearman, plus uncensored within-PDZ macro Spearman, Kendall and pairwise concordance. These ranking metrics are evaluation-only. No TSA outcomes enter training or selection.
-
-```powershell
-python scripts/analysis/run_baseline_benchmarks.py
-python scripts/prepare_plm_features.py --device cuda
-python scripts/train/run_neural_benchmarks.py --device cuda --output-dir results/training/csbj_benchmark
-python scripts/analysis/summarize_neural_benchmarks.py --run results/training/csbj_benchmark --output-dir results/analysis/csbj_benchmark
+```sh
+python -m pip install ".[plm]"
+python scripts/benchmark_inference.py --output results/timing.json
 ```
 
-## Design ensemble
+The timing script requires CUDA. It scores 424 peptides against one 94-residue input using one PBM-held-out fold 0 checkpoint per model. It reports fresh and cached input timings separately. The two language-model checkpoints contain the regression heads. The pinned [ESM2-35M and ProtT5 encoders](../src/p3bind/plm.py) download from Hugging Face on first use. Both encoders stay frozen, with separate residue means for the PDZ and PBM.
 
-The full matched neural settings and pretrained-model provenance are in [CSBJ_BENCHMARK.md](CSBJ_BENCHMARK.md). The new suite is a controlled rerun, not bitwise reproduction of historical notebook training: all models now share explicit gradient clipping, float32 without TF32, and independently seeded minibatch generators.
+## From scores to figures
 
-The committed five-model ensemble is checkpoint-compatible with the Colab design architecture. Its directional loss uses threshold 4.5, base positive weight 3.0, bad-direction multiplier 3.0, relaxed-direction multiplier 0.3, and a one-sided censored loss above the 3.1 label.
+The [figure directory](../figures/manuscript) contains the six main figures and four supplementary figures. The following commands reproduce selected quantitative panels and scores.
 
-```powershell
-python scripts/train/train_design_ensemble.py --device cuda
+| Figure | Source and computation |
+| --- | --- |
+| 1–2 | Workflow and architectures. See [networks.py](../src/p3bind/networks.py) and [plm.py](../src/p3bind/plm.py). |
+| 3 | Run `scripts/reproduce_benchmark.py` for the neural benchmarks. Run `scripts/plot_comparisons.py` for paired P3Bind, POW, PDZPepInt and HSM/D metrics on 7,293 common test records. |
+| 4 | [Motif enrichment](../benchmarks/motif_enrichment.csv) and [68 CRIPT substitutions](../benchmarks/CRIPT_single_substitutions.csv). The latter use [GSE265816](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE265816). The plotting script computes Spearman correlations from the per-substitution changes. |
+| 5 | [CYSLTR2 variant scores](../benchmarks/CYSLTR2.csv) across 260 domains. For the complete variant set, supply the paper's Supplementary Data 2. |
+| 6 | [Thermal shift means](../benchmarks/thermal_shifts.csv), [MAST2 tool scores](../benchmarks/MAST2_external_tool_scores.csv) and [apparent affinity estimates](../benchmarks/FP_summary.csv). Thermal shifts and FP estimates are separate experimental readouts. |
+
+```sh
+python scripts/reproduce_applications.py
+python scripts/plot_comparisons.py
 ```
 
-Newly trained checkpoints are written to `results/training/design_models/`; the committed inference weights are not overwritten.
+The first command rescores CRIPT substitutions, the LAP2 example, CYSLTR2 p.Val346Ala and the DLG1-PDZ3 and MAST2-PDZ examples, checking predictions against the supplied tables. The second plots the archived external comparisons without calling external servers. P3Bind predicts pKd, POW and PDZPepInt return decision scores, and HSM/D returns a binding probability. Compare their rankings and score changes within a domain.
 
-## Downstream workflows
-
-- `scripts/analysis/run_motif_landscape.py`: shared random PBM6 library, top 1%, pseudocount-smoothed log2 enrichment, 120-feature PDZ profiles.
-- `scripts/analysis/run_design_demo.py`: target-minus-background specificity objective, random initialization, simulated annealing, and local single-mutant refinement; terminal residue constrained to L/I/V/F/C.
-- `scripts/analysis/run_variant_effect_analysis.py`: WT/MUT PBM6 scores across the PDZ panel and ΔpKd summaries.
-
-## PyCharm
-
-Select the project virtual environment and run scripts with the repository root as working directory. No Google Drive mount, notebook magic, or Colab-only package installation is used. Relative defaults are anchored to `REPO_ROOT`, making the scripts robust to PyCharm run configurations.
+For larger computations, add `--motifs` for 100,000 six-mers per domain, `--design` to repeat the LAP2 search, or `--variants "Supplementary Data 2.csv"` to rescore the paper's variant inputs. The LAP2 [candidate table](../benchmarks/design_candidates.csv), [trajectory](../benchmarks/design_trajectory.csv) and [domain scores](../benchmarks/FCDSWV_domain_scores.csv) are included so the example can be inspected without rerunning the full search.

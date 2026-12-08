@@ -80,7 +80,9 @@ def compute_enrichment(
                 {
                     "position": label,
                     "amino_acid": aa,
-                    "log2_enrichment": float(np.log2(top_frequency / background_frequency)),
+                    "log2_enrichment": float(
+                        np.log2(top_frequency / background_frequency)
+                    ),
                     "top_count": int(top_counts.get(aa, 0)),
                     "background_count": int(background_counts.get(aa, 0)),
                 }
@@ -88,7 +90,9 @@ def compute_enrichment(
     return pd.DataFrame(rows)
 
 
-def summarize_prediction_distribution(scored: pd.DataFrame, top_fraction: float = 0.01) -> dict:
+def summarize_prediction_distribution(
+    scored: pd.DataFrame, top_fraction: float = 0.01
+) -> dict:
     values = scored["predicted_pKd_mean"].to_numpy(dtype=float)
     n_top = max(1, int(len(values) * top_fraction))
     top = np.sort(values)[::-1][:n_top]
@@ -106,7 +110,9 @@ def summarize_prediction_distribution(scored: pd.DataFrame, top_fraction: float 
         "top_n": n_top,
         "top_mean_pKd": float(np.mean(top)),
         "top_min_pKd": float(np.min(top)),
-        "selectivity_gap_q99_minus_median": float(np.quantile(values, 0.99) - np.median(values)),
+        "selectivity_gap_q99_minus_median": float(
+            np.quantile(values, 0.99) - np.median(values)
+        ),
         "selectivity_gap_max_minus_median": float(np.max(values) - np.median(values)),
         "promiscuity_fraction_pKd_ge_4": float(np.mean(values >= 4.0)),
         "promiscuity_fraction_pKd_ge_5": float(np.mean(values >= 5.0)),

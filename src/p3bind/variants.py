@@ -52,10 +52,16 @@ def score_variant_effects(
         columns={"pbm6": "WT_PBM6", "pKd_mean": "WT_pKd_mean", "pKd_std": "WT_pKd_std"}
     )[["WT_PBM6", "pdz_sequence", *panel_columns, "WT_pKd_mean", "WT_pKd_std"]]
     mutant = predictions.rename(
-        columns={"pbm6": "MUT_PBM6", "pKd_mean": "MUT_pKd_mean", "pKd_std": "MUT_pKd_std"}
+        columns={
+            "pbm6": "MUT_PBM6",
+            "pKd_mean": "MUT_pKd_mean",
+            "pKd_std": "MUT_pKd_std",
+        }
     )[["MUT_PBM6", "pdz_id", "MUT_pKd_mean", "MUT_pKd_std"]]
     out = variants.merge(wt, on="WT_PBM6", how="left", validate="many_to_many")
-    out = out.merge(mutant, on=["MUT_PBM6", "pdz_id"], how="left", validate="many_to_one")
+    out = out.merge(
+        mutant, on=["MUT_PBM6", "pdz_id"], how="left", validate="many_to_one"
+    )
     out["delta_pKd"] = out["MUT_pKd_mean"] - out["WT_pKd_mean"]
     out["abs_delta_pKd"] = out["delta_pKd"].abs()
     out["effect_direction"] = np.select(
@@ -73,11 +79,27 @@ def summarize_variant_effects(long_table: pd.DataFrame) -> pd.DataFrame:
     if missing:
         raise ValueError(f"Long variant table is missing columns: {sorted(missing)}")
     identity_candidates = [
-        "query_gene", "pbm_uniprot", "variant_id", "pbm_sequence_10aa", "WT_PBM6", "MUT_PBM6",
-        "PBM_position", "PBM6_index", "protein_start", "protein_length", "ref_aa", "alt_aa",
-        "aa_change_1letter", "hgvsp_like", "joint_af", "exome_af", "genome_af",
+        "query_gene",
+        "pbm_uniprot",
+        "variant_id",
+        "pbm_sequence_10aa",
+        "WT_PBM6",
+        "MUT_PBM6",
+        "PBM_position",
+        "PBM6_index",
+        "protein_start",
+        "protein_length",
+        "ref_aa",
+        "alt_aa",
+        "aa_change_1letter",
+        "hgvsp_like",
+        "joint_af",
+        "exome_af",
+        "genome_af",
     ]
-    identity = [column for column in identity_candidates if column in long_table.columns]
+    identity = [
+        column for column in identity_candidates if column in long_table.columns
+    ]
     rows = []
     for keys, group in long_table.groupby(identity, dropna=False):
         if not isinstance(keys, tuple):
@@ -112,18 +134,30 @@ def summarize_variant_effects(long_table: pd.DataFrame) -> pd.DataFrame:
             }
         )
         rows.append(record)
-    out = pd.DataFrame(rows).sort_values("max_abs_delta_pKd", ascending=False).reset_index(drop=True)
+    out = (
+        pd.DataFrame(rows)
+        .sort_values("max_abs_delta_pKd", ascending=False)
+        .reset_index(drop=True)
+    )
     out["predicted_variant_effect"] = np.select(
         [out.max_abs_delta_pKd >= 1.0, out.max_abs_delta_pKd >= 0.5],
         ["strong_perturbation", "moderate_perturbation"],
         default="small_or_neutral",
     )
     if "joint_af" in out:
-        out["joint_af_class"] = pd.cut(
-            out.joint_af,
-            bins=[-np.inf, 1e-4, 1e-3, 1e-2, np.inf],
-            labels=["ultra_rare_AF<1e-4", "rare_1e-4_to_1e-3",
-                    "low_frequency_1e-3_to_1e-2", "common_AF>=1e-2"],
-            right=False,
-        ).astype(object).fillna("unknown")
+        out["joint_af_class"] = (
+            pd.cut(
+                out.joint_af,
+                bins=[-np.inf, 1e-4, 1e-3, 1e-2, np.inf],
+                labels=[
+                    "ultra_rare_AF<1e-4",
+                    "rare_1e-4_to_1e-3",
+                    "low_frequency_1e-3_to_1e-2",
+                    "common_AF>=1e-2",
+                ],
+                right=False,
+            )
+            .astype(object)
+            .fillna("unknown")
+        )
     return out

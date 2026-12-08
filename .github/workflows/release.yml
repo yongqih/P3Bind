@@ -1,0 +1,40 @@
+name: Publish P3Bind release
+on:
+  push:
+    tags:
+      - 'v1.0.0'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.repository == 'yongqih/P3Bind' && github.ref == 'refs/tags/v1.0.0'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify the bundled models
+        run: |
+          python3 -m venv "$RUNNER_TEMP/build-env"
+          source "$RUNNER_TEMP/build-env/bin/activate"
+          python -m pip install build
+          python -m build --wheel
+          python - <<'PY'
+          import hashlib, json, pathlib, zipfile
+          with zipfile.ZipFile('dist/p3bind-1.0.0-py3-none-any.whl') as wheel:
+              for name in ('full', 'legacy'):
+                  root = f'p3bind/weights/{name}/'
+                  expected = json.loads(wheel.read(root + 'sha256.json'))
+                  assert len(expected) == 5
+                  for path, digest in expected.items():
+                      assert hashlib.sha256(wheel.read(root + path)).hexdigest() == digest
+          PY
+          cd dist
+          sha256sum *.whl > SHA256SUMS
+      - name: Publish wheel and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.whl dist/SHA256SUMS --verify-tag --title "P3Bind v1.0.0" --notes-file RELEASE.md

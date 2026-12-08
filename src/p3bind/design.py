@@ -10,8 +10,19 @@ import numpy as np
 import pandas as pd
 import torch
 
-from .core import load_background_pdzs, load_models, validate_pbm6, validate_pdz_sequence
-from .model import AA_ORDER, encode_pdz_batch, encode_single_pdz, score_sequence_with_ensemble
+from .core import (
+    load_background_pdzs,
+    load_models,
+    validate_pbm6,
+    validate_pdz_sequence,
+)
+from .model import (
+    AA_ORDER,
+    width_for,
+    encode_pdz_batch,
+    encode_single_pdz,
+    score_sequence_with_ensemble,
+)
 
 
 TERMINAL_ALLOWED = "LIVFC"
@@ -28,7 +39,7 @@ def optimize_pbm6(
     initial_temperature: float = 1.3,
     final_temperature: float = 0.01,
     top_k: int = 50,
-    local_refinement_rounds: int = 2,
+    local_refinement_rounds: int = 3,
     local_refinement_top_n: int = 20,
     manual_candidates: list[str] | None = None,
     seed: int = 42,
@@ -48,8 +59,12 @@ def optimize_pbm6(
     if background.empty:
         raise ValueError("At least one non-target background PDZ sequence is required.")
 
-    target_t = encode_single_pdz(target_pdz_sequence, device=device)
-    background_t = encode_pdz_batch(background["pdz_sequence"].tolist(), device=device)
+    target_t = encode_single_pdz(
+        target_pdz_sequence, device=device, max_len=width_for(models)
+    )
+    background_t = encode_pdz_batch(
+        background["pdz_sequence"].tolist(), device=device, max_len=width_for(models)
+    )
     rng = random.Random(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -78,9 +93,9 @@ def optimize_pbm6(
 
     for step in range(steps):
         fraction = step / max(steps - 1, 1)
-        temperature = initial_temperature * (
-            final_temperature / initial_temperature
-        ) ** fraction
+        temperature = (
+            initial_temperature * (final_temperature / initial_temperature) ** fraction
+        )
         position = rng.randrange(6)
         allowed = TERMINAL_ALLOWED if position == 5 else AA_ORDER
         replacement = rng.choice([aa for aa in allowed if aa != current[position]])
@@ -111,9 +126,9 @@ def optimize_pbm6(
         record["source"] = "manual_candidate"
         visited_records.append(record)
 
-    seeds = sorted(cache, key=lambda seq: cache[seq]["specificity_score"], reverse=True)[
-        :local_refinement_top_n
-    ]
+    seeds = sorted(
+        cache, key=lambda seq: cache[seq]["specificity_score"], reverse=True
+    )[:local_refinement_top_n]
     if local_refinement_rounds < 0:
         raise ValueError("local_refinement_rounds must be non-negative")
     for _ in range(local_refinement_rounds):
@@ -129,15 +144,18 @@ def optimize_pbm6(
             record = score(seq).copy()
             record["source"] = "local_refinement"
             visited_records.append(record)
-        seeds = sorted(cache, key=lambda seq: cache[seq]["specificity_score"], reverse=True)[
-            :local_refinement_top_n
-        ]
+        seeds = sorted(
+            cache, key=lambda seq: cache[seq]["specificity_score"], reverse=True
+        )[:local_refinement_top_n]
         after_best = cache[seeds[0]]["specificity_score"]
         if after_best - before_best < 1e-4:
             break
 
-    candidates = pd.DataFrame(visited_records).sort_values(
-        "specificity_score", ascending=False
-    ).drop_duplicates("pbm6").reset_index(drop=True)
+    candidates = (
+        pd.DataFrame(visited_records)
+        .sort_values("specificity_score", ascending=False)
+        .drop_duplicates("pbm6")
+        .reset_index(drop=True)
+    )
     candidates.insert(0, "rank", np.arange(1, len(candidates) + 1))
     return candidates.head(top_k).copy(), pd.DataFrame(trajectory), candidates

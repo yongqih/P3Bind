@@ -4,8 +4,21 @@ authors:
   - family-names: Huang
     given-names: Yongqi
     email: yongqi@seas.upenn.edu
-version: 0.3.0
-date-released: 2026-10-06
-message: "If you use this software or model outputs, please cite this repository and acknowledge Yongqi Huang."
+version: 1.0.0
+date-released: 2026-12-08
+message: "Please cite P3Bind and the accompanying article in Computational and Structural Biotechnology Journal."
 repository-code: "https://github.com/yongqih/P3Bind"
 license: MIT
+preferred-citation:
+  type: article
+  title: "P3Bind: An interaction-aware sequence framework for quantitative PDZ-PBM affinity prediction and motif design"
+  journal: Computational and Structural Biotechnology Journal
+  authors:
+    - family-names: Huang
+      given-names: Yongqi
+    - family-names: Shi
+      given-names: Yibo
+    - family-names: Wang
+      given-names: Hanzhi
+    - family-names: Wilson
+      given-names: Parker C.

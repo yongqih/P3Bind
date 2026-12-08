@@ -11,4 +11,12 @@ from .model import (
     encode_pbm6,
 )
 
-__version__ = "0.3.0"
+__version__ = "1.0.0"
+
+from .core import (
+    load_models,
+    predict_pair,
+    batch_predict,
+    specificity_profile,
+    mutation_scan,
+)

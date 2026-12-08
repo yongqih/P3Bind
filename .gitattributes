@@ -1,7 +1,12 @@
-*.pth filter=lfs diff=lfs merge=lfs -text
-*.pt filter=lfs diff=lfs merge=lfs -text
-*.ckpt filter=lfs diff=lfs merge=lfs -text
-*.csv text
-data/splits/*.csv text eol=lf
-*.py text
-*.md text
+*.pt binary
+*.pth binary
+*.csv text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.gz binary
+*.png binary
+*.json text eol=lf
+*.toml text eol=lf
+*.cff text eol=lf
+*.yml text eol=lf
+LICENSE text eol=lf

@@ -31,7 +31,9 @@ def load_pair_dataset(path: str | Path) -> pd.DataFrame:
     df = df.reset_index(drop=True).copy()
     df["pair_id"] = df.index.astype(int)
     df["pdz_sequence"] = df["pdz_sequence"].astype(str).str.strip().str.upper()
-    df["pbm_sequence_10aa"] = df["pbm_sequence_10aa"].astype(str).str.strip().str.upper()
+    df["pbm_sequence_10aa"] = (
+        df["pbm_sequence_10aa"].astype(str).str.strip().str.upper()
+    )
     df["pbm6"] = df["pbm_sequence_10aa"].str[-6:]
     df["pKd"] = pd.to_numeric(df["pKd"], errors="raise")
     df["is_censored"] = pd.to_numeric(df["is_censored"], errors="raise").astype(int)
@@ -48,19 +50,27 @@ def validate_pair_dataset(path: str | Path) -> dict:
     """Validate the manuscript's aggregated PDZ-PBM pair table."""
     df = load_pair_dataset(path)
     alphabet = set(AA_ORDER)
-    invalid_pdz = ~df["pdz_sequence"].map(lambda seq: bool(seq) and set(seq) <= alphabet)
+    invalid_pdz = ~df["pdz_sequence"].map(
+        lambda seq: bool(seq) and set(seq) <= alphabet
+    )
     invalid_pbm = ~df["pbm6"].map(lambda seq: len(seq) == 6 and set(seq) <= alphabet)
     if invalid_pdz.any():
-        raise ValueError(f"Invalid PDZ sequences at pair IDs: {df.loc[invalid_pdz, 'pair_id'].head(10).tolist()}")
+        raise ValueError(
+            f"Invalid PDZ sequences at pair IDs: {df.loc[invalid_pdz, 'pair_id'].head(10).tolist()}"
+        )
     if invalid_pbm.any():
-        raise ValueError(f"Invalid PBM6 sequences at pair IDs: {df.loc[invalid_pbm, 'pair_id'].head(10).tolist()}")
+        raise ValueError(
+            f"Invalid PBM6 sequences at pair IDs: {df.loc[invalid_pbm, 'pair_id'].head(10).tolist()}"
+        )
     censor_column = "is_censored_label" if "is_censored_label" in df else "is_censored"
     if not set(df[censor_column].unique()) <= {0, 1}:
         raise ValueError(f"{censor_column} must contain only 0/1 values.")
     # Rows are aggregated by the assayed 10-aa peptide. Distinct 10-aa
     # peptides may share the same terminal PBM6 and must remain separate.
     if df.duplicated(["pdz_sequence", "pbm_sequence_10aa"]).any():
-        raise ValueError("Aggregated dataset contains duplicate PDZ-sequence/10-aa-peptide pairs.")
+        raise ValueError(
+            "Aggregated dataset contains duplicate PDZ-sequence/10-aa-peptide pairs."
+        )
 
     return {
         "n_pairs": int(len(df)),
@@ -85,13 +95,19 @@ def validate_split_file(
     if missing:
         raise ValueError(f"{split_path.name} is missing columns: {sorted(missing)}")
     if split.duplicated(["pair_id", "fold"]).any():
-        raise ValueError(f"{split_path.name} contains duplicate pair_id/fold assignments.")
+        raise ValueError(
+            f"{split_path.name} contains duplicate pair_id/fold assignments."
+        )
     if set(split["split"].astype(str)) != EXPECTED_SPLITS:
-        raise ValueError(f"{split_path.name} must contain train, val, and test assignments.")
+        raise ValueError(
+            f"{split_path.name} must contain train, val, and test assignments."
+        )
 
     settings = set(split["setting"].astype(str))
     if len(settings) != 1:
-        raise ValueError(f"{split_path.name} contains multiple setting labels: {sorted(settings)}")
+        raise ValueError(
+            f"{split_path.name} contains multiple setting labels: {sorted(settings)}"
+        )
     setting = next(iter(settings))
     if expected_setting is not None and setting != expected_setting:
         raise ValueError(f"Expected setting {expected_setting!r}, found {setting!r}.")
@@ -116,7 +132,9 @@ def validate_split_file(
         )
         if group_column is not None:
             test_groups = set(joined.loc[joined["split"] == "test", group_column])
-            development_groups = set(joined.loc[joined["split"] != "test", group_column])
+            development_groups = set(
+                joined.loc[joined["split"] != "test", group_column]
+            )
             overlap = test_groups & development_groups
             if overlap:
                 raise ValueError(
@@ -124,7 +142,9 @@ def validate_split_file(
                     f"{sorted(overlap)[:10]}"
                 )
         counts = joined["split"].value_counts().to_dict()
-        fold_reports.append({"fold": int(fold), **{k: int(counts[k]) for k in sorted(counts)}})
+        fold_reports.append(
+            {"fold": int(fold), **{k: int(counts[k]) for k in sorted(counts)}}
+        )
 
     return {
         "setting": setting,

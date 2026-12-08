@@ -1,106 +1,61 @@
 # P3Bind
 
-P3Bind is an interaction-aware sequence framework for quantitative PDZ–PBM affinity prediction, motif preference analysis, specificity-aware PBM design, and natural PBM variant-effect analysis.
+P3Bind estimates the affinity of a PDZ domain for a C-terminal peptide. It scores the last six peptide residues against the complete domain and reports the mean predicted pKd across five CNN+MJ models. Larger values indicate stronger predicted binding. The package also supports specificity profiling, motif analysis, peptide design and variant scoring.
 
-This release is a standard Python project intended to run locally in PyCharm or from a terminal. The historical Colab notebooks are retained as provenance snapshots; Google Drive mounting and notebook state are not required. The CSBJ revision adds frozen ESM2-35M and ProtT5 encoder baselines alongside the manuscript CNN and interaction-map models, including within-PDZ ranking and prediction-time comparisons.
+**[Download v1.0.0](https://github.com/yongqih/P3Bind/releases/tag/v1.0.0)** · [Paper figures](figures/manuscript) · [Benchmark tables](benchmarks) · [Reproduction guide](docs/REPRODUCIBILITY.md)
 
-## Install and open in PyCharm
+## Install
 
-Use Python 3.10–3.13. On Windows, a short project/interpreter path is recommended because PyTorch contains deeply nested package paths.
+Use Python 3.10–3.13 in a fresh environment. For prediction alone, install the wheel from the release page. For the examples, data and analysis scripts, install from the tagged source:
 
-```powershell
-git clone https://github.com/yongqih/P3Bind.git
+```sh
+git clone --branch v1.0.0 --depth 1 https://github.com/yongqih/P3Bind.git
 cd P3Bind
-py -3.11 -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev,plm]"
-python scripts/00_check_setup.py
+python -m pip install .
+python scripts/02_batch_predict.py
 ```
 
-In PyCharm, open the repository root, select `.venv\Scripts\python.exe`, and keep the working directory at the repository root. All curated scripts resolve data and checkpoints relative to the repository, so they also work when launched from another working directory.
+The example writes [the supplied pairs](examples/example_pairs.csv) to `results/predictions/example_predictions.csv` with their predictions. The package includes all ten ensemble members, the MJ matrix and the 260-domain background panel. Inference runs on CPU or CUDA without Git LFS or a separate model download.
 
-## Included release assets
+## Score one pair
 
-- `data/raw/all_data_pair_aggregated.csv`: 45,595 aggregated PDZ–10-aa-peptide measurements; model features use the terminal PBM6.
-- `data/splits/{random,pbm_heldout,pdz_heldout}_split.csv`: fixed five-fold assignments.
-- `data/processed/background_pdz.csv`: 260-sequence PDZ specificity panel.
-- `checkpoints/design_models/best_model_fold_*_design_m.pth`: five-model design ensemble.
-- `benchmarks/csbj_20261006/`: fold-level results, paired comparisons and inference measurements used in the manuscript.
-- `src/p3bind/`: importable inference, benchmark, training, design, motif, variant, and validation APIs.
+```python
+from p3bind import load_models, predict_pair
 
-Generated outputs under `results/` are ignored by Git.
-
-The pretrained design checkpoints use Git LFS. Install [Git LFS](https://git-lfs.com/) and run `git lfs pull` after cloning if checkpoint files contain text pointers rather than model weights.
-
-## Inference
-
-```powershell
-python scripts/01_predict_single.py --pdz-seq <PDZ_SEQUENCE> --pbm YRETRV
-python scripts/02_batch_predict.py --input-csv examples/example_pairs.csv
-python scripts/03_specificity_profile.py --target-pdz-seq <PDZ_SEQUENCE> --pbm YRETRV
-python scripts/04_mutation_scan.py --target-pdz-seq <PDZ_SEQUENCE> --pbm YRETRV
+pdz = "EIRVRVEKDPELGFSISGGVGGRGNPFRPDDDGIFVTRVQPEGPASKLLQPGDKIIQANGYSFINIEHGQAVSLLKTFQNTVELIIVREV"
+models, files = load_models(device="cpu")
+result = predict_pair(pdz, "YRETRV", models=models)
+print(round(result["predicted_pKd_mean"], 4))  # 4.2907
 ```
 
-Batch input accepts `pdz_sequence` plus any one of `pbm6`, `pbm_sequence_10aa`, or `peptide`.
+Supply the PDZ domain sequence and the peptide in N-to-C order using canonical one-letter amino acid codes. Longer peptides are reduced to their C-terminal six residues. For batches, use columns `pdz_sequence` and `pbm6`, with an optional `pair_id`. The CSV interface also accepts `peptide` or `pbm_sequence_10aa` in place of `pbm6`.
 
-## Main-text reproduction
+pKd is −log10(Kd in molar units). The model estimates pKd from sequence. Use the scores to prioritize peptides for a given domain. The reported standard deviation describes variation among the five models. It does not quantify experimental uncertainty.
 
-Traditional baselines:
+## Which models should I use?
 
-```powershell
-python scripts/analysis/run_baseline_benchmarks.py
-```
+| Purpose | Files | How to use |
+| --- | --- | --- |
+| New predictions and the paper's application scores | [Full-data ensemble](src/p3bind/weights/full) | Default. Five seeds (42–46), 45,595 records and 49 epochs per member. The model masks padding and uses a normalized Miyazawa–Jernigan contact potential. |
+| Reconstruct the initial DLG1-PDZ3 candidate selection | [Original selection ensemble](src/p3bind/weights/legacy) | Use `load_models("legacy", device="cpu")`. These five checkpoints retain their original 100-position representation and compatibility matrix. |
+| Estimate performance on unseen examples | [Held-out predictions](benchmarks/heldout_predictions.csv.gz) | Use `python scripts/reproduce_benchmark.py`. Each prediction comes from the corresponding training fold. |
 
-Matched CNN-concat, learned interaction-map, interaction-map+MJ, ESM2-35M and ProtT5 benchmarks (GPU recommended):
+The default changed in v1.0.0. To reproduce an earlier analysis, specify the ensemble explicitly. SHA-256 checksums are checked when either packaged ensemble loads.
 
-```powershell
-python scripts/prepare_plm_features.py --device cuda
-python scripts/train/run_neural_benchmarks.py --device cuda --output-dir results/training/csbj_benchmark
-python scripts/analysis/summarize_neural_benchmarks.py --run results/training/csbj_benchmark --output-dir results/analysis/csbj_benchmark
-```
+## Reproduce the study
 
-Design ensemble training (writes new checkpoints under `results/training/`):
-
-```powershell
-python scripts/train/train_design_ensemble.py --device cuda
-```
-
-Downstream analyses:
-
-```powershell
-python scripts/analysis/run_motif_landscape.py --device cuda
-python scripts/analysis/run_design_demo.py --target-pdz-seq <PDZ_SEQUENCE>
-python scripts/analysis/run_variant_effect_analysis.py --variants-csv <CLEANED_VARIANTS.csv>
-```
-
-The complete neural benchmark has 75 runs: five models, three split settings and five folds. All share batch 512, MSE, AdamW, 200-epoch maximum, patience 20 and float32. Output directories must be new. Feature extraction uses a separate batch of eight sequences; it does not change training batches. See [docs/CSBJ_BENCHMARK.md](docs/CSBJ_BENCHMARK.md) for the exact protocol and model-size distinctions. Reduced-fold or reduced-epoch runs should use separately named output directories.
-
-Prediction time, after completing the benchmark:
-
-```powershell
-python scripts/analysis/benchmark_inference.py --run results/training/csbj_benchmark --output results/analysis/inference_repeat/timing.json
-python scripts/analysis/append_inference_report.py --run results/training/csbj_benchmark --report results/analysis/csbj_benchmark --timing results/analysis/inference_repeat/timing.json
-```
-
-See [docs/CSBJ_INFERENCE_BENCHMARK.md](docs/CSBJ_INFERENCE_BENCHMARK.md) for uncached versus reusable-input workloads. CNN+MJ is used for peptide prioritization because it combines strong held-out-peptide ranking with lightweight new-peptide inference; ProtT5 achieves lower mean regression error across the three split settings.
-
-## Manuscript figures
-
-The current manuscript order is Figure 1 overview, Figure 2 architecture, Figure 3 performance, Figure 4 motif landscape, Figure 5 natural variants, Figure 6 TSA validation, Supplementary Figure S1 dataset, and Supplementary Figure S2 design. Figure 1 and Figure 2 are schematics; computational plotting entry points are under `scripts/figures/`.
-
-See [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) and [docs/FIGURE_REPRODUCTION.md](docs/FIGURE_REPRODUCTION.md).
-
-## Tests
-
-```powershell
+```sh
+python -m pip install ".[dev,plots]"
 python -m pytest -q
+python scripts/reproduce_benchmark.py
+python scripts/reproduce_applications.py
+python scripts/plot_comparisons.py
 ```
 
-The tests validate the released dataset/splits and reproduce the five published DLG1-PDZ3 TSA candidate predictions from the committed ensemble weights.
+The [guide](docs/REPRODUCIBILITY.md) describes the input data, fixed splits, training, optional protein language models and figure sources. The wheel contains the prediction library and its resources. Scripts, benchmark tables and figures are distributed with the source archive.
 
 ## Citation
 
-Please cite the P3Bind manuscript and this repository.
+Yongqi Huang, Yibo Shi, Hanzhi Wang and Parker C. Wilson. **P3Bind: An interaction-aware sequence framework for quantitative PDZ-PBM affinity prediction and motif design.** *Computational and Structural Biotechnology Journal* (accepted).
 
-> P3Bind: An interaction-aware sequence framework for quantitative PDZ–PBM affinity prediction and motif design
+See [CITATION.cff](CITATION.cff) for software citation metadata. The [MIT license](LICENSE) covers the P3Bind code. Please cite the original sources for the data and third-party methods you use.
