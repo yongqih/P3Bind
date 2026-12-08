@@ -2,11 +2,11 @@
 
 P3Bind estimates the affinity of a PDZ domain for a C-terminal peptide. It scores the last six peptide residues against the complete domain and reports the mean predicted pKd across five CNN+MJ models. Larger values indicate stronger predicted binding. The package also supports specificity profiling, motif analysis, peptide design and variant scoring.
 
-**[Download v1.0.0](https://github.com/yongqih/P3Bind/releases/tag/v1.0.0)** · [Paper figures](figures/manuscript) · [Benchmark tables](benchmarks) · [Reproduction guide](docs/REPRODUCIBILITY.md)
+**[Download v1.0.0 wheel](https://github.com/yongqih/P3Bind/raw/main/packages/v1.0.0/p3bind-1.0.0-py3-none-any.whl)** · [SHA-256](packages/v1.0.0/SHA256SUMS) · [Source archive](https://github.com/yongqih/P3Bind/archive/refs/tags/v1.0.0.zip) · [Paper figures](figures/manuscript) · [Benchmark tables](benchmarks) · [Reproduction guide](docs/REPRODUCIBILITY.md)
 
 ## Install
 
-Use Python 3.10–3.13 in a fresh environment. For prediction alone, install the wheel from the release page. For the examples, data and analysis scripts, install from the tagged source:
+Use Python 3.10–3.13 in a fresh environment. For prediction alone, download the wheel above and run `python -m pip install p3bind-1.0.0-py3-none-any.whl`. For the examples, data and analysis scripts, install from the tagged source:
 
 ```sh
 git clone --branch v1.0.0 --depth 1 https://github.com/yongqih/P3Bind.git
